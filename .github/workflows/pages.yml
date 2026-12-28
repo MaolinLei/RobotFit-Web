@@ -1,0 +1,48 @@
+name: Publish RobotFit Web
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch web distribution
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          url="https://github.com/$GITHUB_REPOSITORY/releases/latest/download"
+          if [[ -n "$TAG" ]]; then url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"; fi
+          curl --proto "=https" -fsSL --retry 6 --retry-all-errors "$url/RobotFit-Web.zip" -o site.zip
+          unzip -q site.zip -d public
+          test -s public/index.html
+          test -s public/engine.zip
+          test -s public/runtime/pyodide.asm.wasm
+          test -s public/robot-panda.zip
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Deploy website
+        id: publish
+        uses: actions/deploy-pages@v4
