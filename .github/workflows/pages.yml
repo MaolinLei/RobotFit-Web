@@ -1,7 +1,8 @@
 name: Publish RobotFit Web
 on:
-  release:
-    types: [published]
+  push:
+    branches: [main]
+    paths: [.github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -17,12 +18,13 @@ jobs:
     steps:
       - name: Fetch web distribution
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: v1.0.0
+          SHA256: 5ba3511edcda91847cfc1161fc25cd512dd98e75460d4b4dee01d6eeae4271e6
         run: |
           set -euo pipefail
-          url="https://github.com/$GITHUB_REPOSITORY/releases/latest/download"
-          if [[ -n "$TAG" ]]; then url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"; fi
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
           curl --proto "=https" -fsSL --retry 6 --retry-all-errors "$url/RobotFit-Web.zip" -o site.zip
+          echo "$SHA256  site.zip" | sha256sum -c -
           unzip -q site.zip -d public
           test -s public/index.html
           test -s public/engine.zip
